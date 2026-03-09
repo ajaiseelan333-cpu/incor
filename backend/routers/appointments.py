@@ -11,6 +11,7 @@ from services.nlp_service import nlp_processor
 from services.calendar_service import calendar_service
 from services.email_service import email_service
 from services.messaging_service import send_n8n_trigger
+from services.agent import appointment_agent
 
 router = APIRouter()
 
@@ -127,8 +128,17 @@ async def cancel_appointment(apt_id: str, payload: AppointmentCancel):
             "slot_time": apt["startTime"],
             "reason": payload.reason
         })
+        
+        # Fire The Intelligent Waitlist Agent!
+        await appointment_agent.handle_cancellation_workflow(
+            appointment_id=apt_id,
+            doctor_id=apt["doctorId"],
+            slot_date=apt["date"],
+            slot_time=apt["startTime"],
+            reason=payload.reason
+        )
     except Exception as e:
-        print(f"n8n trigger failed: {e}")
+        print(f"Cancel workflow/trigger failed: {e}")
                 
     return {"success": True, "id": apt_id}
 
