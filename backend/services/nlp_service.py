@@ -8,6 +8,9 @@ load_dotenv()
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
+# Check if we are using a placeholder or invalid key (e.g. Google Secret)
+IS_MOCK_MODE = os.getenv("OPENAI_API_KEY", "").startswith("GOCSPX")
+
 class NLPProcessor:
     @staticmethod
     def process_booking_request(text: str):
@@ -33,6 +36,15 @@ class NLPProcessor:
             "summary": "Short human-friendly summary"
         }}
         """
+        
+        if IS_MOCK_MODE:
+            return {
+                "doctor": DOCTORS[0],
+                "date": "2026-03-12",
+                "time": "14:30",
+                "confidence": 0.9,
+                "summary": "Mock: Scheduled with Dr. Sharma."
+            }
         
         try:
             response = client.chat.completions.create(
@@ -83,6 +95,15 @@ class NLPProcessor:
         }}
         """
         
+        if IS_MOCK_MODE:
+            return {
+                "severity": "Medium",
+                "suggested_specialist": "Cardiology",
+                "key_observations": ["Chest pressure reported", "Possible arrhythmia"],
+                "urgency_level": "Within 24 hours",
+                "human_summary": "I've analyzed your symptoms. Based on the chest pain, I strongly suggest a consultation with a cardiologist within the next 24 hours just to be safe."
+            }
+
         try:
             response = client.chat.completions.create(
                 model="gpt-3.5-turbo",
