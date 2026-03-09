@@ -7,6 +7,8 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { CalendarWidget } from "@/components/CalendarWidget";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { StatCard } from "@/components/AnalyticsCharts";
+import { DoctorListings } from "@/components/DoctorListings";
+import { DoctorAvailabilityCalendar } from "@/components/DoctorAvailabilityCalendar";
 import {
     useAppointmentStore,
     useNotificationStore,
@@ -29,6 +31,9 @@ import {
     User,
     Sparkles,
     ChevronRight,
+    Search,
+    Stethoscope,
+    Activity,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -37,6 +42,7 @@ export default function PatientDashboard() {
     const { appointments, cancelAppointment } = useAppointmentStore();
     const { notifications, markAsRead, markAllAsRead } = useNotificationStore();
     const { waitlist } = useWaitlistStore();
+    const [activeView, setActiveView] = useState("overview");
 
     const patientId = user?.id || "pat-001";
     const myAppointments = appointments.filter((a) => a.patientId === patientId);
@@ -55,171 +61,181 @@ export default function PatientDashboard() {
 
     return (
         <DashboardLayout>
-            <div className="max-w-[1400px] mx-auto p-4 md:p-8 lg:p-12 space-y-12">
-
-                {/* Editorial Header */}
-                <div className="relative group">
-                    <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="relative rounded-[3rem] overflow-hidden shadow-depth-4 bg-white/40 p-3 border border-white/60"
-                    >
-                        <div className="relative h-[400px] w-full rounded-[2.5rem] overflow-hidden">
-                            <img
-                                src="/clinic_hero.png"
-                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-[2000ms] group-hover:scale-105"
-                                alt="Clinic"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#fdfcfb] via-[#fdfcfb]/60 to-transparent flex items-center px-10 md:px-20">
-                                <div className="max-w-2xl">
-                                    <div className="flex items-center gap-3 mb-6">
-                                        <Badge className="bg-primary text-white border-none text-[10px] px-4 py-1.5 rounded-full uppercase tracking-widest font-black">
-                                            Premium Healthcare
-                                        </Badge>
-                                        <div className="flex -space-x-3">
-                                            {[1, 2, 3].map(i => (
-                                                <div key={i} className="h-8 w-8 rounded-full border-2 border-white bg-muted overflow-hidden">
-                                                    <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=Doc${i}`} alt="doc" />
-                                                </div>
-                                            ))}
-                                            <div className="h-8 w-8 rounded-full border-2 border-white bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary">
-                                                50+
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tighter leading-[0.95] mb-8">
-                                        Your health, <br />
-                                        <span className="text-primary italic font-serif">Perfectly Orchestrated.</span>
-                                    </h1>
-                                    <p className="text-muted-foreground/80 text-xl font-medium max-w-lg leading-relaxed">
-                                        Welcome, <span className="text-primary font-black underline decoration-primary/20 underline-offset-4">{user?.name || "Patient"}</span>. We've optimized your schedule for maximum recovery and comfort.
-                                    </p>
-                                    <div className="flex gap-4 mt-10">
-                                        <Link href="/appointment-booking">
-                                            <Button className="rounded-2xl bg-foreground text-background px-8 py-7 h-auto font-black shadow-depth-3 hover:scale-105 transition-transform">
-                                                Secure A Slot
-                                            </Button>
-                                        </Link>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
+            <div className="max-w-[1400px] mx-auto p-4 md:p-8 lg:p-12 space-y-8">
+                
+                {/* Navigation Tabs */}
+                <div className="glass-card rounded-2xl p-2 shadow-depth-2">
+                    <div className="flex flex-wrap gap-2">
+                        {[
+                            { id: "overview", label: "Overview", icon: Activity },
+                            { id: "doctors", label: "Find Doctors", icon: Stethoscope },
+                            { id: "calendar", label: "Availability", icon: Calendar },
+                            { id: "appointments", label: "Appointments", icon: Clock },
+                        ].map((tab) => (
+                            <Button
+                                key={tab.id}
+                                variant={activeView === tab.id ? "default" : "ghost"}
+                                onClick={() => setActiveView(tab.id)}
+                                className="rounded-xl flex items-center gap-2 px-6 py-3"
+                            >
+                                <tab.icon size={18} />
+                                {tab.label}
+                            </Button>
+                        ))}
+                    </div>
                 </div>
 
-                {/* Grid Layout */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-
-                    {/* Left/Main Column */}
-                    <div className="lg:col-span-8 space-y-12">
-
+                {/* Overview View */}
+                {activeView === "overview" && (
+                    <div className="space-y-8">
                         {/* Stats Section */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                            <div className="glass-card rounded-[2rem] p-8 shadow-depth-2 hover:shadow-depth-3 transition-all">
-                                <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold mb-2">Upcoming</p>
+                            <div className="glass-card rounded-2xl p-8 shadow-depth-2 hover:shadow-depth-3 transition-all">
+                                <div className="flex items-center justify-between mb-4">
+                                    <Calendar className="text-primary" size={24} />
+                                    <Badge className="bg-primary/10 text-primary border-none">Active</Badge>
+                                </div>
                                 <h3 className="text-4xl font-bold text-primary">{upcomingAppointments.length}</h3>
-                                <p className="text-xs text-muted-foreground mt-2">Scheduled visits</p>
+                                <p className="text-sm text-muted-foreground mt-2">Upcoming appointments</p>
                             </div>
-                            <div className="glass-card rounded-[2rem] p-8 shadow-depth-2 hover:shadow-depth-3 transition-all">
-                                <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold mb-2">Completed</p>
+                            <div className="glass-card rounded-2xl p-8 shadow-depth-2 hover:shadow-depth-3 transition-all">
+                                <div className="flex items-center justify-between mb-4">
+                                    <CheckCircle className="text-emerald-500" size={24} />
+                                    <Badge className="bg-emerald-500/10 text-emerald-500 border-none">History</Badge>
+                                </div>
                                 <h3 className="text-4xl font-bold text-emerald-500">{completedAppointments.length}</h3>
-                                <p className="text-xs text-muted-foreground mt-2">Past history</p>
+                                <p className="text-sm text-muted-foreground mt-2">Completed visits</p>
                             </div>
-                            <div className="glass-card rounded-[2rem] p-8 shadow-depth-2 hover:shadow-depth-3 transition-all">
-                                <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold mb-2">Waitlist</p>
+                            <div className="glass-card rounded-2xl p-8 shadow-depth-2 hover:shadow-depth-3 transition-all">
+                                <div className="flex items-center justify-between mb-4">
+                                    <Clock className="text-amber-500" size={24} />
+                                    <Badge className="bg-amber-500/10 text-amber-500 border-none">Queue</Badge>
+                                </div>
                                 <h3 className="text-4xl font-bold text-amber-500">{myWaitlist.length}</h3>
-                                <p className="text-xs text-muted-foreground mt-2">Queue status</p>
+                                <p className="text-sm text-muted-foreground mt-2">Waitlist entries</p>
                             </div>
                         </div>
 
-                        {/* Appointments Feed */}
-                        <div className="space-y-6">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-2xl font-bold tracking-tight">Your Schedule</h2>
-                                <Link href="/appointment-booking">
-                                    <Button variant="ghost" className="text-primary font-bold hover:bg-primary/5 gap-2">
-                                        Book New <ChevronRight size={16} />
-                                    </Button>
-                                </Link>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-6">
-                                {upcomingAppointments.length > 0 ? (
-                                    upcomingAppointments.map((apt) => (
-                                        <AppointmentCard
-                                            key={apt.id}
-                                            appointment={apt}
-                                            className="border-none shadow-depth-2 hover:shadow-depth-3 rounded-[2rem] p-6"
-                                            onCancel={handleCancel}
-                                        />
-                                    ))
-                                ) : (
-                                    <div className="rounded-[2.5rem] border-2 border-dashed border-border/40 p-16 text-center">
-                                        <Calendar size={40} className="mx-auto text-muted-foreground/20 mb-4" />
-                                        <h3 className="text-lg font-bold text-muted-foreground">No appointments yet</h3>
-                                        <p className="text-sm text-muted-foreground/60 mt-2 mb-8 max-w-xs mx-auto">
-                                            Start your health journey by booking your first consultation today.
-                                        </p>
-                                        <Link href="/appointment-booking">
-                                            <Button className="rounded-2xl medical-gradient text-white px-10 py-6 h-auto font-bold shadow-depth-3">
-                                                Find a Doctor
-                                            </Button>
-                                        </Link>
+                        {/* Quick Actions */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="glass-card rounded-2xl p-8 shadow-depth-2">
+                                <div className="flex items-center gap-4 mb-6">
+                                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                                        <Stethoscope className="text-primary" size={24} />
                                     </div>
-                                )}
+                                    <div>
+                                        <h3 className="text-xl font-bold">Find a Doctor</h3>
+                                        <p className="text-sm text-muted-foreground">Browse specialists</p>
+                                    </div>
+                                </div>
+                                <Button 
+                                    onClick={() => setActiveView("doctors")}
+                                    className="w-full rounded-xl medical-gradient text-white hover:scale-105 transition-transform"
+                                >
+                                    Browse Doctors
+                                </Button>
                             </div>
-                        </div>
-                    </div>
-
-                    {/* Sidebar Column */}
-                    <div className="lg:col-span-4 space-y-10">
-
-                        {/* Voice & AI Card */}
-                        <VoiceScheduler onScheduleSuccess={() => toast.success("Scheduled successfully!")} />
-
-                        {/* Specialist Spotlight */}
-                        <div className="relative group rounded-[2.5rem] glass-card overflow-hidden shadow-depth-3 transition-all hover:shadow-depth-4">
-                            <div className="absolute top-4 right-4 z-10">
-                                <Badge className="bg-white/90 backdrop-blur-md text-primary font-bold border-none">
-                                    Top Rated
-                                </Badge>
-                            </div>
-                            <img
-                                src="/professional_doctor.png"
-                                className="w-full h-64 object-cover transition-transform duration-1000 group-hover:scale-105"
-                                alt="Professional Doctor"
-                            />
-                            <div className="p-8">
-                                <h3 className="text-xl font-bold">Expert Consultations</h3>
-                                <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                                    Our AI-matched specialists are here to provide world-class medical guidance.
-                                </p>
-                                <Button className="w-full mt-6 rounded-2xl py-6 h-auto border-primary/20 text-primary bg-primary/5 hover:bg-primary/10 transition-all font-bold">
-                                    Meet Our Team
+                            <div className="glass-card rounded-2xl p-8 shadow-depth-2">
+                                <div className="flex items-center gap-4 mb-6">
+                                    <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                                        <Calendar className="text-emerald-500" size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold">Book Appointment</h3>
+                                        <p className="text-sm text-muted-foreground">Schedule a visit</p>
+                                    </div>
+                                </div>
+                                <Button 
+                                    onClick={() => setActiveView("calendar")}
+                                    className="w-full rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
+                                >
+                                    Check Availability
                                 </Button>
                             </div>
                         </div>
 
-                        {/* Notifications & Calendar */}
+                        {/* Recent Appointments */}
                         <div className="space-y-6">
-                            <CalendarWidget
-                                appointmentDates={appointmentDates}
-                                onDateSelect={() => { }}
-                            />
-                            <div className="glass-card rounded-[2.5rem] p-8 shadow-depth-2">
-                                <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
-                                    <MessageCircle size={18} className="text-primary" />
-                                    Updates
-                                </h3>
-                                <NotificationPanel
-                                    notifications={notifications}
-                                    onMarkRead={markAsRead}
-                                    onMarkAllRead={markAllAsRead}
-                                />
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-2xl font-bold">Recent Appointments</h2>
+                                <Button 
+                                    variant="ghost" 
+                                    onClick={() => setActiveView("appointments")}
+                                    className="text-primary font-bold hover:bg-primary/5 gap-2"
+                                >
+                                    View All <ChevronRight size={16} />
+                                </Button>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-6">
+                                {upcomingAppointments.slice(0, 3).map((apt) => (
+                                    <AppointmentCard
+                                        key={apt.id}
+                                        appointment={apt}
+                                        className="border-none shadow-depth-2 hover:shadow-depth-3 rounded-2xl p-6"
+                                        onCancel={handleCancel}
+                                    />
+                                ))}
                             </div>
                         </div>
                     </div>
-                </div>
+                )}
+
+                {/* Doctors View */}
+                {activeView === "doctors" && (
+                    <DoctorListings />
+                )}
+
+                {/* Calendar View */}
+                {activeView === "calendar" && (
+                    <DoctorAvailabilityCalendar 
+                        doctorId="D001"
+                        onSlotSelect={(date, time) => {
+                            toast.success(`Selected slot: ${date} at ${time}`);
+                        }}
+                    />
+                )}
+
+                {/* Appointments View */}
+                {activeView === "appointments" && (
+                    <div className="space-y-6">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-2xl font-bold">All Appointments</h2>
+                            <Link href="/appointment-booking">
+                                <Button className="rounded-xl medical-gradient text-white">
+                                    Book New
+                                </Button>
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-6">
+                            {myAppointments.length > 0 ? (
+                                myAppointments.map((apt) => (
+                                    <AppointmentCard
+                                        key={apt.id}
+                                        appointment={apt}
+                                        className="border-none shadow-depth-2 hover:shadow-depth-3 rounded-2xl p-6"
+                                        onCancel={handleCancel}
+                                    />
+                                ))
+                            ) : (
+                                <div className="rounded-2xl border-2 border-dashed border-border/40 p-16 text-center">
+                                    <Calendar size={40} className="mx-auto text-muted-foreground/20 mb-4" />
+                                    <h3 className="text-lg font-bold text-muted-foreground">No appointments yet</h3>
+                                    <p className="text-sm text-muted-foreground/60 mt-2 mb-8 max-w-xs mx-auto">
+                                        Start your health journey by booking your first consultation today.
+                                    </p>
+                                    <Button 
+                                        onClick={() => setActiveView("doctors")}
+                                        className="rounded-2xl medical-gradient text-white px-10 py-6 h-auto font-bold shadow-depth-3"
+                                    >
+                                        Find a Doctor
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         </DashboardLayout>
     );
